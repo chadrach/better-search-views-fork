@@ -242,6 +242,7 @@ export class Patcher {
       stat: file.stat,
       filePath: file.path,
       ...cache,
+      hideFirstHeading: this.plugin.settings.hideFirstHeadingInBreadcrumbs,
     });
 
     const mountPoint = createDiv();

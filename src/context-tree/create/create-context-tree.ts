@@ -1,6 +1,7 @@
 import { CacheItem, FileStats } from "obsidian";
 import { ContextTree, createContextTreeProps, TreeType } from "../../types";
 import {
+  getFirstLevelOneHeading,
   getHeadingBreadcrumbs,
   getHeadingIndexContaining,
 } from "../../metadata-cache-util/heading";
@@ -28,10 +29,23 @@ export function createContextTree({
   listItems = [],
   headings = [],
   sections = [],
+  hideFirstHeading = false,
 }: createContextTreeProps) {
+  const titleHeading = hideFirstHeading
+    ? getFirstLevelOneHeading(headings)
+    : undefined;
+
   const positionsWithContext = positions.map((position) => {
+    let headingBreadcrumbs = getHeadingBreadcrumbs(position.position, headings);
+
+    if (titleHeading) {
+      headingBreadcrumbs = headingBreadcrumbs.filter(
+        (heading) => !isSamePosition(heading.position, titleHeading.position),
+      );
+    }
+
     return {
-      headingBreadcrumbs: getHeadingBreadcrumbs(position.position, headings),
+      headingBreadcrumbs,
       listBreadcrumbs: getListBreadcrumbs(position.position, listItems),
       sectionCache: getSectionContaining(position.position, sections),
       position,

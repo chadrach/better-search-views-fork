@@ -17,6 +17,7 @@ export interface createContextTreeProps {
   listItems?: ListItemCache[];
   headings?: HeadingCache[];
   sections?: SectionCache[];
+  hideFirstHeading?: boolean;
 }
 
 export interface SectionWithMatch {

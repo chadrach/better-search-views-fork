@@ -4174,7 +4174,7 @@ __export(plugin_exports, {
   default: () => BetterBacklinksPlugin
 });
 module.exports = __toCommonJS(plugin_exports);
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 
 // src/patcher.ts
 var import_obsidian = require("obsidian");
@@ -4246,6 +4246,9 @@ function getIndexOfHeadingAbove(position, headings) {
     (previousIndex, lookingAtHeading, index) => lookingAtHeading.position.start.line < position.start.line ? index : previousIndex,
     -1
   );
+}
+function getFirstLevelOneHeading(headings) {
+  return headings.find((heading) => heading.level === 1);
 }
 function getHeadingBreadcrumbs(position, headings) {
   const headingBreadcrumbs = [];
@@ -4365,11 +4368,19 @@ function createContextTree({
   filePath,
   listItems = [],
   headings = [],
-  sections = []
+  sections = [],
+  hideFirstHeading = false
 }) {
+  const titleHeading = hideFirstHeading ? getFirstLevelOneHeading(headings) : void 0;
   const positionsWithContext = positions.map((position) => {
+    let headingBreadcrumbs = getHeadingBreadcrumbs(position.position, headings);
+    if (titleHeading) {
+      headingBreadcrumbs = headingBreadcrumbs.filter(
+        (heading) => !isSamePosition(heading.position, titleHeading.position)
+      );
+    }
     return {
-      headingBreadcrumbs: getHeadingBreadcrumbs(position.position, headings),
+      headingBreadcrumbs,
       listBreadcrumbs: getListBreadcrumbs(position.position, listItems),
       sectionCache: getSectionContaining(position.position, sections),
       position
@@ -4724,7 +4735,8 @@ var Patcher = class {
       fileContents: content,
       stat: file.stat,
       filePath: file.path,
-      ...cache
+      ...cache,
+      hideFirstHeading: this.plugin.settings.hideFirstHeadingInBreadcrumbs
     });
     const mountPoint = createDiv();
     const oldEl = match.el;
@@ -4785,9 +4797,34 @@ var Patcher = class {
   }
 };
 
+// src/settings.ts
+var import_obsidian2 = require("obsidian");
+var DEFAULT_SETTINGS = {
+  hideFirstHeadingInBreadcrumbs: false
+};
+var BetterSearchViewsSettingTab = class extends import_obsidian2.PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+  display() {
+    const { containerEl } = this;
+    containerEl.empty();
+    new import_obsidian2.Setting(containerEl).setName("Hide note title heading in breadcrumbs").setDesc(
+      "Omit the note's first level-1 (H1) heading from the breadcrumb trail in search, backlinks and unlinked mentions. Re-run the search or reopen the pane to apply this to results that are already displayed."
+    ).addToggle(
+      (toggle) => toggle.setValue(this.plugin.settings.hideFirstHeadingInBreadcrumbs).onChange(async (value) => {
+        this.plugin.settings.hideFirstHeadingInBreadcrumbs = value;
+        await this.plugin.saveSettings();
+      })
+    );
+  }
+};
+
 // src/plugin.ts
-var BetterBacklinksPlugin = class extends import_obsidian2.Plugin {
+var BetterBacklinksPlugin = class extends import_obsidian3.Plugin {
   async onload() {
+    await this.loadSettings();
     const patcher = new Patcher(this);
     const patchAllSearchResultHolders = () => {
       this.app.workspace.iterateAllLeaves((leaf) => {
@@ -4810,6 +4847,13 @@ var BetterBacklinksPlugin = class extends import_obsidian2.Plugin {
       this.app.workspace.on("active-leaf-change", patchAllSoon)
     );
     this.registerEvent(this.app.workspace.on("file-open", patchAllSoon));
+    this.addSettingTab(new BetterSearchViewsSettingTab(this.app, this));
+  }
+  async loadSettings() {
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+  }
+  async saveSettings() {
+    await this.saveData(this.settings);
   }
 };
 /*! Bundled license information:

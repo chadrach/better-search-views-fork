@@ -312,6 +312,139 @@ test("builds a tree with nested lists", () => {
   });
 });
 
+test("omits the first H1 heading from breadcrumbs when hideFirstHeading is set", () => {
+  const fileContents = `# H1
+## H2
+[[target]]
+`;
+
+  const backlinks = [
+    {
+      position: {
+        start: {
+          line: 2,
+          col: 0,
+          offset: 11,
+        },
+        end: {
+          line: 2,
+          col: 10,
+          offset: 21,
+        },
+      },
+      displayText: "target",
+    },
+  ];
+
+  const cache = {
+    headings: [
+      {
+        position: {
+          start: {
+            line: 0,
+            col: 0,
+            offset: 0,
+          },
+          end: {
+            line: 0,
+            col: 4,
+            offset: 4,
+          },
+        },
+        heading: "H1",
+        display: "H1",
+        level: 1,
+      },
+      {
+        position: {
+          start: {
+            line: 1,
+            col: 0,
+            offset: 5,
+          },
+          end: {
+            line: 1,
+            col: 5,
+            offset: 10,
+          },
+        },
+        heading: "H2",
+        display: "H2",
+        level: 2,
+      },
+    ],
+    sections: [
+      {
+        type: "heading",
+        position: {
+          start: {
+            line: 0,
+            col: 0,
+            offset: 0,
+          },
+          end: {
+            line: 0,
+            col: 4,
+            offset: 4,
+          },
+        },
+      },
+      {
+        type: "heading",
+        position: {
+          start: {
+            line: 1,
+            col: 0,
+            offset: 5,
+          },
+          end: {
+            line: 1,
+            col: 5,
+            offset: 10,
+          },
+        },
+      },
+      {
+        type: "paragraph",
+        position: {
+          start: {
+            line: 2,
+            col: 0,
+            offset: 11,
+          },
+          end: {
+            line: 2,
+            col: 10,
+            offset: 21,
+          },
+        },
+      },
+    ],
+  };
+
+  expect(
+    createContextTree({
+      positions: backlinks,
+      fileContents,
+      hideFirstHeading: true,
+      ...cache,
+    })
+  ).toMatchObject({
+    sectionsWithMatches: [],
+    branches: [
+      {
+        type: "heading",
+        text: "H2",
+        sectionsWithMatches: [
+          {
+            text: "[[target]]",
+          },
+        ],
+      },
+    ],
+  });
+});
+
 test.todo("builds a tree with headings & lists");
 
 test("gets only child list items to be displayed in a match section", () => {

@@ -19,6 +19,12 @@ function getIndexOfHeadingAbove(position: Pos, headings: HeadingCache[]) {
   );
 }
 
+export function getFirstLevelOneHeading(
+  headings: HeadingCache[]
+): HeadingCache | undefined {
+  return headings.find((heading) => heading.level === 1);
+}
+
 export function getHeadingBreadcrumbs(position: Pos, headings: HeadingCache[]) {
   const headingBreadcrumbs: HeadingCache[] = [];
   if (headings.length === 0) {
